@@ -2,6 +2,7 @@
 using CollectorApp.Api.Data;
 using CollectorApp.Api.Dtos;
 using CollectorApp.Api.Exceptions;
+using CollectorApp.Api.Interfaces;
 using CollectorApp.Api.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -15,54 +16,38 @@ namespace CollectorApp.Api.Controllers;
 [Route("api/[controller]")]
 public class BarcodesController : ControllerBase
 {
-    private readonly AppDbContext _context;
-    private readonly IMapper _mapper;
+    private readonly IBarcodeService _barcodeService;
 
-    public BarcodesController(AppDbContext context, IMapper mapper)
+    public BarcodesController(IBarcodeService barcodeService)
     {
-        _context = context;
-        _mapper = mapper;
+        _barcodeService = barcodeService;
     }
 
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<Barcode>>> GetBarcodes()
+    public async Task<ActionResult<IEnumerable<BarcodeResponseDto>>> GetBarcodes()
     {
-        return await _context.Barcodes.ToListAsync();
+        return Ok(await _barcodeService.GetAllAsync());
     }
 
     [HttpGet("{id}")]
-    public async Task<ActionResult<Barcode>> GetBarcode(int id)
+    public async Task<ActionResult<BarcodeResponseDto>> GetBarcode(int id)
     {
-        var barcode = await _context.Barcodes.FindAsync(id);
-
-        if (barcode == null) 
-            throw new NotFoundException($"Barcode with ID {id} not found.");
-
-        return barcode;
+        return Ok(await _barcodeService.GetByIdAsync(id));
     }
 
     [HttpPost]
     public async Task<ActionResult<BarcodeResponseDto>> PostBarcode(BarcodeCreateDto dto)
     {
 
-        var barcode = _mapper.Map<Barcode>(dto);
-        barcode.CreatedAt = DateTime.UtcNow;
+        var response = await _barcodeService.CreateAsync(dto);
 
-        _context.Barcodes.Add(barcode);
-        await _context.SaveChangesAsync();
-
-        return CreatedAtAction(nameof(GetBarcode), new { id = barcode.Id }, _mapper.Map<BarcodeResponseDto>(barcode));
+        return CreatedAtAction(nameof(GetBarcode), new { id = response.Id }, response);
     }
 
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteBarcode(int id)
     {
-        var barcode = await _context.Barcodes.FindAsync(id);
-        if (barcode == null) return NotFound();
-
-        _context.Barcodes.Remove(barcode);
-        await _context.SaveChangesAsync();
-
+        await _barcodeService.DeleteAsync(id);
         return NoContent();
     }
 }

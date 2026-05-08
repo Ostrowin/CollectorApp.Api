@@ -1,11 +1,13 @@
 using System.Text;
+using AutoMapper;
 using CollectorApp.Api.Data;
+using CollectorApp.Api.Interfaces;
+using CollectorApp.Api.Mappings;
+using CollectorApp.Api.Middleware;
+using CollectorApp.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-using AutoMapper;
-using CollectorApp.Api.Mappings;
-using CollectorApp.Api.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -47,6 +49,9 @@ builder.Services.AddControllers().AddJsonOptions(options =>
 builder.Services.AddAutoMapper(typeof(MappingProfile));
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
+
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IBarcodeService, BarcodeService>();
 
 var app = builder.Build();
 
